@@ -1,0 +1,12 @@
+streamlit>=1.31.0
+pandas>=2.0.0
+torch>=2.1.0
+chromadb>=0.4.22
+yt-dlp>=2023.11.16
+openai-whisper>=20231117
+nltk>=3.8.1
+transformers>=4.38.0
+peft>=0.8.2
+bitsandbytes>=0.42.0
+accelerate>=0.27.2
+anthropic>=0.19.1

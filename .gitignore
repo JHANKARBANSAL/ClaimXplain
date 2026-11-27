@@ -1,0 +1,44 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Virtual Mac files
+.DS_Store
+
+# ── PROJECT SPECIFIC IGNORES ──
+
+# Large Data & Models (never commit these!)
+data/
+!data/.gitkeep
+models/
+!models/.gitkeep
+adapters/
+*.bin
+*.pt
+*.safetensors
+*.csv
+*.json
+*.jsonl
+
+# Databases
+db/
+!db/.gitkeep
+chroma_claims/
+*.sqlite3
+*.db
+
+# Media uploads/downloads
+audio/
+*.mp3
+*.mp4
+*.wav

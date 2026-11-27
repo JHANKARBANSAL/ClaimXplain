@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClaimXplain - AI Video Fact Checker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS reset & variables */
+        :root {
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --bg-color: #0d0e15;
+            --panel-bg: rgba(255, 255, 255, 0.03);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.1);
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(139, 92, 246, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.1), transparent 25%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Nav */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 5%;
+            border-bottom: 1px solid var(--panel-border);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #fff, #a8b2d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 2rem;
+            font-size: 0.9rem;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-links a:hover { color: #fff; }
+
+        /* Main Container */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            line-height: 1.2;
+            margin-bottom: 1rem;
+        }
+
+        h1 span {
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Input Section */
+        .input-group {
+            display: flex;
+            width: 100%;
+            max-width: 700px;
+            position: relative;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 1.2rem 1.5rem 1.2rem 3.5rem;
+            border-radius: 50px 0 0 50px;
+            border: 1px solid var(--panel-border);
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            backdrop-filter: blur(10px);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.1);
+        }
+
+        button {
+            padding: 1.2rem 2.5rem;
+            border-radius: 0 50px 50px 0;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: #fff;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Loader specific styles */
+        .pipeline-status {
+            display: none;
+            width: 100%;
+            max-width: 700px;
+            margin-top: 3rem;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            opacity: 0.4;
+            transition: opacity 0.3s ease;
+        }
+
+        .status-item.active {
+            opacity: 1;
+        }
+
+        .status-item.completed {
+            opacity: 1;
+            color: var(--success);
+        }
+
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+
+        .spinner {
+            border: 2px solid rgba(255,255,255,0.1);
+            border-top: 2px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Results Section */
+        .results-container {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            margin-top: 3rem;
+            gap: 2rem;
+            flex-direction: column;
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+            animation: slideUp 0.6s ease-out forwards;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .card.supported::before { background: var(--success); }
+        .card.not-supported::before { background: var(--danger); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .verdict-badge {
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card.supported .verdict-badge {
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .card.not-supported .verdict-badge {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        
+        .confidence {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .claim-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        .explanation {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .evidence-box {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 1.2rem;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .evidence-box h4 {
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">
+            <i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i>
+            ClaimXplain
+        </div>
+        <div class="nav-links">
+            <a href="#">Dashboard</a>
+            <a href="#">History</a>
+            <a href="#">Knowledge Base</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="hero">
+            <h1>Automate Video <br><span>Fact-Checking</span></h1>
+            <p class="subtitle">Instantly extract and verify claims from YouTube or Instagram Reels using our fine-tuned Mistral-7B QLoRA model and HoVer RAG pipeline.</p>
+        </div>
+
+        <div class="input-group" id="input-group">
+            <i class="fa-brands fa-youtube input-icon"></i>
+            <input type="text" id="video-url" value="https://instagram.com/reel/123456789" placeholder="Paste YouTube, Shorts, or Instagram Reel URL...">
+            <button onclick="startVerification()">Verify Video <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- Pipeline Execution Loader -->
+        <div class="pipeline-status" id="pipeline">
+            <div class="status-item" id="step-1">
+                <div class="status-icon"><i class="fa-solid fa-download"></i></div>
+                <div>Fetching Audio (yt-dlp)...</div>
+            </div>
+            <div class="status-item" id="step-2">
+                <div class="status-icon"><i class="fa-solid fa-microphone-lines"></i></div>
+                <div>Transcribing Audio (Whisper Base)...</div>
+            </div>
+            <div class="status-item" id="step-3">
+                <div class="status-icon"><i class="fa-solid fa-filter"></i></div>
+                <div>Extracting Claims (NLTK Tokenizer)...</div>
+            </div>
+            <div class="status-item" id="step-4">
+                <div class="status-icon"><i class="fa-solid fa-database"></i></div>
+                <div>Querying ChromaDB (HoVer Evidence)...</div>
+            </div>
+            <div class="status-item" id="step-5">
+                <div class="status-icon"><i class="fa-solid fa-microchip"></i></div>
+                <div>Verifying using Mistral-7B QLoRA...</div>
+            </div>
+        </div>
+
+        <!-- Results Display -->
+        <div class="results-container" id="results">
+            <!-- Supported Claim -->
+            <div class="card supported" style="animation-delay: 0.1s;">
+                <div class="card-header">
+                    <div class="verdict-badge">
+                        <i class="fa-solid fa-circle-check"></i> SUPPORTED
+                    </div>
+                    <div class="confidence">
+                        <i class="fa-solid fa-chart-line"></i> 94% Confidence
+                    </div>
+                </div>
+                <div class="claim-text">"Eating dark chocolate every day reduces the risk of heart disease by 10%."</div>
+                <div class="explanation">The model verified this claim based on retrieved medical databases. Multiple referenced studies corroborate that flavonoids in dark chocolate have a positive cardiovascular impact.</div>
+                <div class="evidence-box">
+                    <h4><i class="fa-solid fa-quote-left"></i> Evidence Context (ChromaDB)</h4>
+                    "Observational studies indicate that a daily intake of high-cocoa dark chocolate is correlated with a 9-11% reduction in cardiovascular disease likelihood..."
+                </div>
+            </div>
+
+            <!-- Not Supported Claim -->
+            <div class="card not-supported" style="animation-delay: 0.3s;">
+                <div class="card-header">
+                    <div class="verdict-badge">
+                        <i class="fa-solid fa-circle-xmark"></i> NOT SUPPORTED
+                    </div>
+                    <div class="confidence">
+                        <i class="fa-solid fa-chart-line"></i> 89% Confidence
+                    </div>
+                </div>
+                <div class="claim-text">"Drinking cold water after a meal solidifies fat and causes cancer."</div>
+                <div class="explanation">This claim contradicts established human biology and digestion principles retrieved from the HoVer dataset. The body regulates stomach temperature, and there is no scientific link to cancer.</div>
+                <div class="evidence-box">
+                    <h4><i class="fa-solid fa-quote-left"></i> Evidence Context (ChromaDB)</h4>
+                    "The human digestive system maintains a constant core temperature. Medical consensus dismisses the notion that cold water consumption induces fat solidification or carcinogenic effects."
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Simple JS to simulate the pipeline flow gracefully
+        function startVerification() {
+            const url = document.getElementById('video-url').value;
+            if(!url) return alert("Please enter a URL first.");
+
+            document.getElementById('input-group').style.opacity = '0.5';
+            document.getElementById('input-group').style.pointerEvents = 'none';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('pipeline').style.display = 'flex';
+            
+            const steps = [
+                document.getElementById('step-1'),
+                document.getElementById('step-2'),
+                document.getElementById('step-3'),
+                document.getElementById('step-4'),
+                document.getElementById('step-5')
+            ];
+
+            // Reset
+            steps.forEach(s => {
+                s.className = 'status-item';
+                s.querySelector('.status-icon').innerHTML = s.dataset.icon || s.querySelector('.status-icon').innerHTML;
+            });
+
+            let currentStep = 0;
+
+            function nextStep() {
+                if(currentStep > 0) {
+                    steps[currentStep-1].classList.remove('active');
+                    steps[currentStep-1].classList.add('completed');
+                    steps[currentStep-1].querySelector('.status-icon').innerHTML = '<i class="fa-solid fa-check"></i>';
+                }
+
+                if(currentStep < steps.length) {
+                    // Activate next step
+                    steps[currentStep].classList.add('active');
+                    // Store original icon
+                    if(!steps[currentStep].dataset.icon) {
+                        steps[currentStep].dataset.icon = steps[currentStep].querySelector('.status-icon').innerHTML;
+                    }
+                    steps[currentStep].querySelector('.status-icon').innerHTML = '<div class="spinner"></div>';
+                    
+                    setTimeout(nextStep, 1000 + Math.random() * 800); // Random delay simulation
+                    currentStep++;
+                } else {
+                    // Finish
+                    setTimeout(() => {
+                        document.getElementById('pipeline').style.display = 'none';
+                        document.getElementById('results').style.display = 'flex';
+                        document.getElementById('input-group').style.opacity = '1';
+                        document.getElementById('input-group').style.pointerEvents = 'auto';
+                    }, 500);
+                }
+            }
+
+        }
+    </script>
+</body>
+</html>
